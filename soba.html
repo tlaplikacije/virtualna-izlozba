@@ -5255,9 +5255,14 @@ $("#bSpremi").onclick = async () => {
 // 📤 Pošalji profesoru: ravno u profesorov Drive (Apps Script); ako ne uspije, izbornik dijeljenja ili preuzimanje
 const DRIVE_URL = "https://script.google.com/macros/s/AKfycbzj8WRBM3WmtnuJwDzmWZwWeIV6SAAbDIkypZjtItUQ0Su7MM2xoUiq3gdif5mJ4GbKng/exec";
 let saljem = false;
-async function posaljiNaDrive(podaci){
+function kodSlanja(novi){
+  let k = null; try{ k = novi ? null : localStorage.getItem("izlKodSlanja"); }catch(e){}
+  if(!k){ k = (prompt("Upiši kod za slanje (dobiješ ga od profesora):") || "").trim(); if(k) try{ localStorage.setItem("izlKodSlanja", k); }catch(e){} }
+  return k;
+}
+async function posaljiNaDrive(podaci, kod){
   const html = await blobSobe(podaci).text();
-  const tijelo = JSON.stringify({razred: D.razred, slovo: D.slovo, broj: D.broj, ime: D.naslov, odjel: D.odjel, html});
+  const tijelo = JSON.stringify({razred: D.razred, slovo: D.slovo, broj: D.broj, ime: D.naslov, odjel: D.odjel, kod, html});
   const r = await fetch(DRIVE_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: tijelo, redirect: "follow"});
   const o = await r.json();
   if(!o.ok) throw new Error(o.greska || "nepoznata greška");
@@ -5266,12 +5271,14 @@ async function posaljiNaDrive(podaci){
 $("#bPosalji").onclick = async () => {
   if(saljem || !spremnoZaSlanje()) return;
   const podaci = Object.assign({}, D, {izvoz: noviId()}), naziv = imeDatoteke() + ".html";
+  const kod = kodSlanja(); if(!kod) return;
   saljem = true; poruka("Šaljem sobu profesoru… (" + (blobSobe(podaci).size / 1048576).toFixed(1) + " MB, ne zatvaraj stranicu)", 120000);
   try{
-    const o = await posaljiNaDrive(podaci);
+    const o = await posaljiNaDrive(podaci, kod);
     saljem = false; poruka("✓ " + (o.poruka || "Poslano profesoru.") + " Rad ostaje i ovdje.", 7000); return;
   }catch(e){
     saljem = false;
+    if(e && /kod za slanje/i.test(e.message || "")){ try{ localStorage.removeItem("izlKodSlanja"); }catch(x){} greska("Krivi kod za slanje.", "Provjeri kod kod profesora pa opet stisni 📤 Pošalji."); return; }
     if(!navigator.onLine){ greska("Nema interneta.", "Spoji se na internet pa opet stisni 📤 Pošalji."); return; }
     if(e && e.message && !/fetch|network|json|Load failed/i.test(e.message)){ greska("Slanje nije uspjelo.", e.message); return; }
     poruka("Izravno slanje ovdje ne radi, otvaram drugi način slanja.", 4000);
