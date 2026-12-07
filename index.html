@@ -4151,7 +4151,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdgxi6jpr1m80","izvoz":"mxdgxi6jc7mah6","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdgzt60tjps3k","izvoz":"mxdgzt60p91b0a","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -4751,7 +4751,7 @@ function tekstPlatno(tekst){
   redovi.forEach((r, i) => g.fillText(r, Pd, Pd + i * VR));
   return c;
 }
-function zid(sir, vis, boja){ return new T.Mesh(new T.PlaneGeometry(sir, vis), new T.MeshLambertMaterial({color: boja})); }
+function zid(sir, vis, boja){ return new T.Mesh(new T.PlaneGeometry(sir, vis), new T.MeshLambertMaterial({color: boja, side: T.DoubleSide})); } // obostrano: zid se ne vidi "kroz" sa stražnje strane
 
 /* stalni dio: predsoblje i hodnik */
 let vrataMreze = [], klikMreze = [];
@@ -4832,11 +4832,13 @@ function nacrtajGaleriju(){
   const s = PS_S, dub = (d.soba && d.soba.d) || PS_D, a = s / 2;
   const g = new T.Group(); g.position.set(0, 0, dub - PRED); svijet.add(g);
   const Z = [
-    {c: new V3(0, 0, PRED - dub), u: new V3(1, 0, 0), L: s, r: 0},
-    {c: new V3(a - 0.01, 0, PRED - dub / 2), u: new V3(0, 0, 1), L: dub, r: -Math.PI / 2},
-    {c: new V3(0, 0, PRED), u: new V3(-1, 0, 0), L: s, r: Math.PI},
-    {c: new V3(-a + 0.01, 0, PRED - dub / 2), u: new V3(0, 0, -1), L: dub, r: Math.PI / 2}];
-  for(const stv of d.stvari){ try{ if(stv.uputa) continue; if(stv.tip === "slika") slikaUSobi(g, stv, Z, PS_V); else if(stv.tip === "kip") kipUSobi(g, stv); }catch(e){} }
+    {c: new V3(0, 0, PRED - dub + 0.02), u: new V3(1, 0, 0), L: s, r: 0},
+    {c: new V3(a - 0.02, 0, PRED - dub / 2), u: new V3(0, 0, 1), L: dub, r: -Math.PI / 2},
+    {c: new V3(0, 0, PRED - 0.02), u: new V3(-1, 0, 0), L: s, r: Math.PI},
+    {c: new V3(-a + 0.02, 0, PRED - dub / 2), u: new V3(0, 0, -1), L: dub, r: Math.PI / 2}];
+  for(const stv of d.stvari){ try{ if(stv.uputa) continue;
+    // zid uz hodnik je zauzet (ploče s popisom i otvor hodnika): slike s njega se ne crtaju
+    if(stv.tip === "slika" && (stv.pov || "zid") === "zid" && (stv.zid || 0) === 0) continue; if(stv.tip === "slika") slikaUSobi(g, stv, Z, PS_V); else if(stv.tip === "kip") kipUSobi(g, stv); }catch(e){} }
 }
 
 /* sobe: učitavaju se tek kad se otvore vrata */
