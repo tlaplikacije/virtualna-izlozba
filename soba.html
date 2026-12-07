@@ -4148,7 +4148,14 @@ const noviId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 const ZADANI_PROF_PIN = "1rcrsnx7kpw";
 const dopuniProfPin = () => { if(D && !D.poklon && (!D.profPin || D.profPin === "pxxn678488")) D.profPin = ZADANI_PROF_PIN; }; // pxxn… = privremeni PIN od 12. 10.
 function novaSoba(){ return {app:"virtualna-izlozba", v:1, id:noviId(), izvoz:noviId(), naslov:"", razred:"", slovo:"", odjel:"", broj:null, izmijenjeno:0,
-  soba:{s:10, d:10, v:4.5, zid:"#f1eee8", pod:"#8c7b68"}, poruka:"", grupa:"", limiti:{soba:20, kip:5}, pin:null, profPin:ZADANI_PROF_PIN, stvari:[]}; }
+  soba:{s:10, d:10, v:4.5, zid:"#f1eee8", pod:"#8c7b68"}, poruka:"", grupa:"", limiti:{soba:20, kip:5}, pin:null, profPin:ZADANI_PROF_PIN, stvari:upute()}; }
+/* nova soba počinje s tri ploče uputa (lijevi, stražnji i desni zid); učenik ih makne kad hoće */
+const UPUTE = [
+  [3, -2.2, "1. PRENESI STARI RAD\nMOBITEL\n\n1. Nađi svoju staru sobu (.html) u Preuzimanjima ili WhatsAppu i spremi je na mobitel.\n2. Ovdje stisni ⚙ → 📂 Otvori spremljenu sobu.\n3. Odaberi tu datoteku.\n\nSve slike i kipovi prelaze u ovu sobu."],
+  [3, 2.2, "1. PRENESI STARI RAD\nRAČUNALO\n\n1. Stisni ⚙ → 📂 Otvori spremljenu sobu.\n2. Odaberi svoju staru sobu iz mape Preuzimanja.\n\nSve slike i kipovi prelaze u ovu sobu."],
+  [0, 0, "2. POŠALJI SOBU PROFESORU\n\n1. Upiši se: razred, slovo, odjel, broj u imeniku, ime i prezime.\n2. Stisni 📤 Pošalji.\n3. Prvi put upiši KOD ZA SLANJE. Dobit ćeš ga od profesora.\n4. Pričekaj poruku „Poslano profesoru”.\n\nŠalji koliko god puta želiš. Profesor vidi tvoju zadnju verziju.\nStisni i 💾 da imaš svoju kopiju."],
+  [1, 0, "3. SLOŽI SVOJU SOBU\n\n🖼 Slika i 🗿 Kip dodaju rad.\nUz svaki rad upiši nastavnu jedinicu i datum.\nDrži pa povuci = premjesti.\nOstalo: ⚙ → ❓ Upute.\n\nMAKNI OVE UPUTE\nTipni ploču → 🗑 Ukloni."]];
+function upute(){ return UPUTE.map(([zid, u, tekst]) => ({id: noviId(), tip: "slika", pov: "zid", zid, u, y: 2.0, w: zid === 3 ? 2.6 : 3.0, a: 1, tekst, natpis: "", okvir: "bez", uputa: true})); }
 /* PIN se čuva samo kao sažetak (cyrb53) */
 function sazetak(pin){ const str = "vi:" + pin; let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for(let i = 0; i < str.length; i++){ const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
@@ -4411,7 +4418,8 @@ function tekstPlatno(tekst){
   c.width = W; c.height = Math.max(300, redovi.length * VR + 2 * P);
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = "#1a1a1a"; g.font = "400 42px system-ui,sans-serif"; g.textBaseline = "top";
-  redovi.forEach((rd, i) => g.fillText(rd, P, P + i * VR));
+  // red napisan VELIKIM slovima = naslov (podebljano)
+  redovi.forEach((rd, i) => { g.font = (/[A-ZČĆŠŽĐ]{3}/.test(rd) && rd === rd.toUpperCase() ? "700" : "400") + " 42px system-ui,sans-serif"; g.fillText(rd, P, P + i * VR); });
   return c;
 }
 /* natpisna pločica */
