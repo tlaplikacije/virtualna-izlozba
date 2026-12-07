@@ -4101,7 +4101,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
       <div><label>Škola</label><input type="text" id="pSkola"></div>
       <div><label>Predmet</label><input type="text" id="pPredmet"></div>
       <div><label>Profesor</label><input type="text" id="pProfesor"></div>
-      <div><label>Ploča s podacima</label><select id="pStrana"><option value="L">lijevi zid, tvoj tekst desno</option><option value="D">desni zid, tvoj tekst lijevo</option></select></div>
+      <div hidden=""><label>Ploča s podacima</label><select id="pStrana"><option value="L">lijevi zid, tvoj tekst desno</option><option value="D">desni zid, tvoj tekst lijevo</option></select></div>
     </div>
     <div style="margin-top:10px"><label class="sitno">Tvoj tekst u predsoblju</label><textarea id="pTekst" maxlength="3000"></textarea></div>
   </details>
@@ -4148,7 +4148,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdels8yt3q8zl","izvoz":"mxdels8y7352ai","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdeuswhltq2f8","izvoz":"mxdeuswh561vpl","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -4783,10 +4783,10 @@ function sloziSvijet(){
   const info = platnoTeksta([
     {t: p.naslov || "", vel: 56, debelo: true, razmak: 30}, {t: p.skola || "", vel: 44}, {t: p.predmet || "", vel: 44}, {t: p.godina ? "Školska godina " + p.godina : "", vel: 40, razmak: 20}, {t: p.profesor || "", vel: 44, razmak: 30},
     {t: "Izlažu:", vel: 34, debelo: true}, {t: R.sobe.some(r => r.d.zakljucano) ? "Upiši lozinku i vidjet ćeš radove." : R.sobe.map(r => r.d.naslov || "Bez imena").join(", "), vel: 30}], 5, 4, {vrh: 40});
-  const tekst = platnoTeksta([{t: p.tekst || "", vel: 38}], 5, 4, {lijevo: true, vrh: 50});
-  const lijevo = p.strana === "D" ? tekst : info, desno = p.strana === "D" ? info : tekst;
-  lijevo.position.set(-PS_S / 2 + 0.02, 2.4, PS_D / 2); lijevo.rotation.y = Math.PI / 2; svijet.add(lijevo);
-  desno.position.set(PS_S / 2 - 0.02, 2.4, PS_D / 2); desno.rotation.y = -Math.PI / 2; svijet.add(desno);
+  // podaci o izložbi na zidu iza leđa (nasuprot hodniku); tvoj tekst uz njih samo ako ga ima
+  const imaTekst = !!(p.tekst || "").trim();
+  info.position.set(imaTekst ? -3 : 0, 2.6, PS_D - 0.02); info.rotation.y = Math.PI; svijet.add(info);
+  if(imaTekst){ const tekst = platnoTeksta([{t: p.tekst, vel: 38}], 5, 4, {lijevo: true, vrh: 50}); tekst.position.set(3, 2.6, PS_D - 0.02); tekst.rotation.y = Math.PI; svijet.add(tekst); }
   // hodnik: z od 0 do -L
   const L = R.L;
   const hp = new T.Mesh(new T.PlaneGeometry(2 * HW, L), new T.MeshLambertMaterial({color: podB})); hp.rotation.x = -Math.PI / 2; hp.position.set(0, 0, -L / 2); hp.userData.pod = true; svijet.add(hp);
