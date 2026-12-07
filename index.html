@@ -4151,7 +4151,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdh2pwuwru6g5","izvoz":"mxdh2pwuzz3bqz","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdh5hepg77dde","izvoz":"mxdh5hepkvhzie","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -4877,6 +4877,8 @@ function nacrtajSobu(g, d, ri){
     {c: new V3(a, 0, PRED - dub / 2), u: new V3(0, 0, 1), L: dub, r: -Math.PI / 2},
     {c: new V3(0, 0, PRED), u: new V3(-1, 0, 0), L: s, r: Math.PI},
     {c: new V3(-a, 0, PRED - dub / 2), u: new V3(0, 0, -1), L: dub, r: Math.PI / 2}];
+  // slike malo odmaknute od zida (inače poleđina okvira treperi kroz zid hodnika)
+  const ZS = Z.map(z => Object.assign({}, z, {c: z.c.clone().addScaledVector(new V3(-z.u.z, 0, z.u.x), 0.02)}));
   Z.forEach((z, i) => {
     if(i === 2){ // prednji zid s otvorom za vrata
       const bok = (s - VRATA_S) / 2;
@@ -4907,7 +4909,7 @@ function nacrtajSobu(g, d, ri){
     }
   });
   for(const stv of d.stvari || []){
-    try{ if(stv.tip === "slika") slikaUSobi(g, stv, Z, v); else kipUSobi(g, stv); }catch(e){}
+    try{ if(stv.tip === "slika") slikaUSobi(g, stv, ZS, v); else kipUSobi(g, stv); }catch(e){}
   }
 }
 function okvirSlike(stv, h){
