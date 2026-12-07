@@ -4123,6 +4123,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
     <summary><h2>6. Drive i internet <span class="sazetak" id="sazD"></span></h2></summary>
     <div class="sitno">Sobe koje su učenici poslali gumbom 📤 Pošalji. Kvačica "Na internetu" odlučuje vidi li sobu posjetitelj s lozinkom. Bez lozinke posjetitelj vidi samo prazne sobe.</div>
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="password" id="dKljuc" placeholder="profesorska lozinka" autocomplete="current-password" style="width:13em"><button class="glavni" id="dOsvjezi">🔄 Pokaži sobe s Drivea</button><button id="dSve" hidden="">📥 Učitaj sve ovdje</button></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button id="dPostavSpremi">☁ Spremi postav na Drive</button><button id="dPostavUcitaj">☁ Učitaj postav s Drivea</button><span class="sitno">Tvoj razred, raspored, predsoblje, galerija i kabinet, da možeš raditi s bilo kojeg računala. Sobe učenika se ne kopiraju, one su već na Driveu.</span></div>
     <table id="driveTab"></table>
   </details>
 </div>
@@ -4149,7 +4150,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdfztnu9vljbp","izvoz":"mxdfztnuwcchts","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdgo8pljk0n68","izvoz":"mxdgo8plrngwys","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -5387,6 +5388,38 @@ async function ucitajSDrivea(lista){
   if(dat.length) await dodajDatoteke(dat);
 }
 try{ const k = sessionStorage.getItem("izlProfKljuc"); if(k) $("#dKljuc").value = k; }catch(e){}
+
+// ☁ postav na Drive: sve tvoje, a sobe koje su na Driveu samo kao poveznica (ponovno se povuku pri učitavanju)
+$("#dPostavSpremi").onclick = async () => {
+  if(!kljucProf()){ greska("Upiši profesorsku lozinku.", "Polje je gore u ovom odjeljku."); return; }
+  poruka("Spremam postav na Drive…", 60000);
+  try{
+    const lista = (await driveGet({a: "popis", k: kljucProf()})).sobe || [];
+    const kopija = Object.assign({}, E, {samoPregled: false, sobe: E.sobe.map(so => {
+      const x = lista.find(x => istaSobaDrive(so.podaci, x));
+      return x ? {id: so.id, podaci: Object.assign({}, so.podaci, {stvari: [], _drive: x.id})} : so;
+    })});
+    await drivePost({a: "postav", k: kljucProf(), postav: kopija});
+    poruka("✓ Postav je spremljen na Drive (mapa Profesorski postav).", 5000);
+  }catch(e){ greska("Postav nije spremljen.", /lozinka/i.test(e.message) ? "Profesorska lozinka nije ista kao u skripti." : e.message); }
+};
+$("#dPostavUcitaj").onclick = async () => {
+  if(!kljucProf()){ greska("Upiši profesorsku lozinku.", "Polje je gore u ovom odjeljku."); return; }
+  poruka("Čitam postav s Drivea…", 60000);
+  let o; try{ o = await driveGet({a: "postav", k: kljucProf()}); }
+  catch(e){ greska("Postav se nije učitao.", /lozinka/i.test(e.message) ? "Profesorska lozinka nije ista kao u skripti." : e.message); return; }
+  const kad = new Date(o.datum).toLocaleString("hr-HR", {day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"});
+  if(!confirm("Učitati postav spremljen " + kad + "?\n\nOno što je sad ovdje bit će zamijenjeno.")) { poruka("", 1); return; }
+  E = Object.assign({}, o.postav, {izvoz: noviId(), samoPregled: false});
+  if(!E.razred) prijenosStarog();
+  const treba = E.sobe.filter(so => so.podaci && so.podaci._drive);
+  for(let i = 0; i < treba.length; i++){
+    poruka("Vraćam sobe s Drivea " + (i + 1) + "/" + treba.length + "…", 60000);
+    try{ const t = await driveGet({a: "datoteka", k: kljucProf(), id: treba[i].podaci._drive}); const d = typeof t === "string" ? izvadiSobu(t) : null; if(d) treba[i].podaci = d; }catch(e){}
+  }
+  popuniObrazac(); promjena(); pokaziUred();
+  poruka("✓ Postav je učitan.", 4000);
+};
 
 // 🌐 izložba za internet: sobe bez radova i imena; radovi dolaze s Drivea uz lozinku
 function praznaSoba(d){ return {id: d.id, zakljucano: true, razred: d.razred || "", slovo: d.slovo || "", broj: d.broj || 0, soba: d.soba, stvari: []}; }
