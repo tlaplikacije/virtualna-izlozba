@@ -4095,6 +4095,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 
   <details class="okvir">
     <summary><h2>4. Predsoblje <span class="sazetak" id="sazPr"></span></h2></summary>
+    <div style="margin:0 0 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="glavni" id="bGalerija">🖼 Uredi svoju galeriju</button><span class="sitno" id="galInfo">Tvoje slike i kipovi u predsoblju. Uređuješ ih kao učenici sobu: slike na lijevi i desni zid, kipove na pod. Posjetitelji ih vide s lozinkom.</span></div>
     <div class="polja">
       <div><label>Naslov izložbe</label><input type="text" id="pNaslov"></div>
       <div><label>Školska godina</label><input type="text" id="pGodina"></div>
@@ -4148,7 +4149,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdeuswhltq2f8","izvoz":"mxdeuswh561vpl","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdfztnu9vljbp","izvoz":"mxdfztnuwcchts","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -4787,6 +4788,7 @@ function sloziSvijet(){
   const imaTekst = !!(p.tekst || "").trim();
   info.position.set(imaTekst ? -3 : 0, 2.6, PS_D - 0.02); info.rotation.y = Math.PI; svijet.add(info);
   if(imaTekst){ const tekst = platnoTeksta([{t: p.tekst, vel: 38}], 5, 4, {lijevo: true, vrh: 50}); tekst.position.set(3, 2.6, PS_D - 0.02); tekst.rotation.y = Math.PI; svijet.add(tekst); }
+  nacrtajGaleriju();
   // hodnik: z od 0 do -L
   const L = R.L;
   const hp = new T.Mesh(new T.PlaneGeometry(2 * HW, L), new T.MeshLambertMaterial({color: podB})); hp.rotation.x = -Math.PI / 2; hp.position.set(0, 0, -L / 2); hp.userData.pod = true; svijet.add(hp);
@@ -4820,6 +4822,19 @@ function sloziSvijet(){
   }
   // predsoblje-hodnik spoj: bočni zidovi hodnika ne idu u predsoblje
   osvjeziPodrucja();
+}
+
+/* tvoja galerija u predsoblju: soba 14 x d, stražnji zid sobe = zid uz hodnik (z = 0), vrata sobe = zid s podacima */
+function nacrtajGaleriju(){
+  const d = E.galerija; if(!d || !(d.stvari || []).length) return;
+  const s = PS_S, dub = (d.soba && d.soba.d) || PS_D, a = s / 2;
+  const g = new T.Group(); g.position.set(0, 0, dub - PRED); svijet.add(g);
+  const Z = [
+    {c: new V3(0, 0, PRED - dub), u: new V3(1, 0, 0), L: s, r: 0},
+    {c: new V3(a - 0.01, 0, PRED - dub / 2), u: new V3(0, 0, 1), L: dub, r: -Math.PI / 2},
+    {c: new V3(0, 0, PRED), u: new V3(-1, 0, 0), L: s, r: Math.PI},
+    {c: new V3(-a + 0.01, 0, PRED - dub / 2), u: new V3(0, 0, -1), L: dub, r: Math.PI / 2}];
+  for(const stv of d.stvari){ try{ if(stv.uputa) continue; if(stv.tip === "slika") slikaUSobi(g, stv, Z, PS_V); else if(stv.tip === "kip") kipUSobi(g, stv); }catch(e){} }
 }
 
 /* sobe: učitavaju se tek kad se otvore vrata */
@@ -5263,6 +5278,20 @@ async function sobaKaoDatoteka(d, zaUredi){
   return new Blob([p.a, JSON.stringify(x).replace(/</g, "\\u003c"), p.b], {type: "text/html"});
 }
 const urediProzori = new Map(); // kartica -> id sobe
+const GALERIJA = "__galerija";
+// tvoja galerija = soba iste veličine kao predsoblje (14 x 12 m, strop 6 m), uređuje se učeničkom aplikacijom
+function novaGalerija(){ return {app: "virtualna-izlozba", v: 1, id: "galerija-" + noviId(), izvoz: noviId(), naslov: "Galerija profesora", razred: "", slovo: "", odjel: "", broj: null, izmijenjeno: 0,
+  soba: {s: PS_S, d: PS_D, v: PS_V, zid: "#f1eee8", pod: "#7d7064"}, poruka: "", limiti: {soba: 60, kip: 15}, pin: null, poklon: true, stvari: []}; }
+$("#bGalerija").onclick = async () => {
+  if(!E.galerija) E.galerija = novaGalerija();
+  E.galerija.soba = Object.assign({}, E.galerija.soba, {s: PS_S, v: PS_V});
+  const w = window.open("", "_blank");
+  if(!w){ greska("Preglednik nije otvorio novu karticu.", "Dopusti skočne prozore (pop-up) za ovu stranicu pa pokušaj ponovno."); return; }
+  const bl = await sobaKaoDatoteka(E.galerija, true); if(!bl){ w.close(); return; }
+  w.location.href = URL.createObjectURL(bl); urediProzori.set(w, GALERIJA);
+  poruka("Galerija je otvorena u novoj kartici. Stražnji zid tamo je zid uz hodnik, a vrata su na zidu s podacima. Kad završiš, pritisni ↩ Vrati profesoru.", 9000);
+};
+function pokaziGaleriju(){ const n = E.galerija ? (E.galerija.stvari || []).length : 0; $("#galInfo").textContent = n ? "U tvojoj galeriji: " + n + " radova. Vide ih posjetitelji s lozinkom." : "Tvoje slike i kipovi u predsoblju. Uređuješ ih kao učenici sobu: slike na lijevi i desni zid, kipove na pod. Posjetitelji ih vide s lozinkom."; }
 async function urediSobu(so){
   const w = window.open("", "_blank");
   if(!w){ greska("Preglednik nije otvorio novu karticu.", "Dopusti skočne prozore (pop-up) za ovu stranicu pa pokušaj ponovno."); return; }
@@ -5280,6 +5309,7 @@ async function spremiSobu(so){
 addEventListener("message", e => {
   const m = e.data; if(!m || m.app !== "izlozba-vrati" || !m.d || m.d.app !== "virtualna-izlozba") return;
   const id = urediProzori.get(e.source); if(!id) return;
+  if(id === GALERIJA){ E.galerija = m.d; promjena(); pokaziGaleriju(); if(svijet && !$("#svijet").hidden) osvjeziSvijet(); poruka("Tvoja galerija je vraćena (" + (m.d.stvari || []).length + " radova).", 5000); return; }
   const so = nadjiSobu(id); if(!so) return;
   so.podaci = m.d; promjena(); pokaziUred();
   if(svijet && !$("#svijet").hidden){ const tu = regija(kam.position.x, kam.position.z); sloziSvijet(); if(tu >= 0) otvoriSobu(tu); }
@@ -5366,11 +5396,11 @@ $("#bSpremiWeb").onclick = async () => {
   if(!kljucProf()){ $("#driveDet").open = true; $("#driveDet").scrollIntoView({behavior: "smooth"}); greska("Upiši profesorsku lozinku.", "U odjeljku 6. Drive i internet, pa opet stisni 🌐 Objavi."); return; }
   if(!confirm("Objaviti izložbu na internetu?\n\nPosjetitelji odmah vide novi raspored (prazne sobe, bez imena). Radove vide samo s lozinkom.")) return;
   // u objavi nema imena ni radova: samo raspored, predsoblje i prazne sobe
-  const kopija = Object.assign({}, E, {izvoz: noviId(), samoPregled: true, drive: true, izDrivea: false,
+  const kopija = Object.assign({}, E, {izvoz: noviId(), samoPregled: true, drive: true, izDrivea: false, galerija: null,
     sobe: E.sobe.filter(s => ide.has(s.id)).map(s => ({id: s.id, podaci: praznaSoba(s.podaci)})),
     razred: Object.assign({}, E.razred, {mjesta: E.razred.mjesta.map(m => Object.assign({}, m, {ime: ""}))})});
   poruka("Objavljujem…", 60000);
-  try{ await drivePost({a: "objavi", k: kljucProf(), izlozba: kopija}); poruka("✓ Izložba je objavljena: tlaplikacije.github.io/virtualna-izlozba", 8000); }
+  try{ await drivePost({a: "objavi", k: kljucProf(), izlozba: kopija, galerija: E.galerija && (E.galerija.stvari || []).length ? E.galerija : null}); poruka("✓ Izložba je objavljena: tlaplikacije.github.io/virtualna-izlozba", 8000); }
   catch(e){ greska("Objava nije uspjela.", /lozinka/i.test(e.message) ? "Profesorska lozinka nije ista kao u skripti." : e.message); }
 };
 
@@ -5400,6 +5430,11 @@ async function otkljucaj(l, tiho){
   try{ localStorage.setItem("izlLozinka", l); }catch(e){}
   $("#lozinka").hidden = true;
   if(!predmemorija) predmemorija = await otvoriPredmemoriju();
+  // tvoja galerija u predsoblju (prvo iz preglednika, pa svježa s Drivea)
+  (async () => {
+    const st = predmemorija ? await pmUzmi("galerija") : null; if(st){ E.galerija = st; osvjeziSvijet(); }
+    try{ const g = await driveGet({a: "galerija", l}); if(g.galerija && JSON.stringify(g.galerija) !== JSON.stringify(st)){ E.galerija = g.galerija; if(predmemorija) pmStavi("galerija", g.galerija); osvjeziSvijet(); } }catch(e){}
+  })();
   const posao = [];
   for(const so of E.sobe){
     const x = (o.sobe || []).find(x => istaSobaDrive(so.podaci, x));
@@ -5457,6 +5492,7 @@ async function rasporedSDrivea(){
   if(E.samoPregled){ u3D(); pokreniPosjet(); } else uUred();
 })();
 function popuniObrazac(){
+  setTimeout(pokaziGaleriju, 0);
   postaviIzbornikRazreda(E.razred.oznaka); $("#rBroj").value = brojUcenika() || ""; E.razred.grupe = E.razred.grupe || 2; E.razred.mjesta.forEach(m => postaviGrupu(m, grupaMjesta(m))); $("#rGrupe").value = String(E.razred.grupe); pokaziGrupe();
   $("#rImena").value = ""; $("#kNatpis").value = kabinet().natpis || ""; $("#kLink").value = kabinet().link || ""; pokaziKabinet(); popuniPostavke(); primijeniPostavke();
   if(!E.razred.mjesta.length) $("#razredOkvir").open = true;
