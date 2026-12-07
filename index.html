@@ -4132,6 +4132,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
   <button class="glavni" id="bProsetaj">👁 Prošetaj izložbom</button>
   <button id="bSpremiIzl">💾 Spremi izložbu za posjetitelje</button>
   <button id="bSpremiWeb" class="glavni" title="Objavi izložbu: posjetitelji vide prazne sobe, a radove uz lozinku">🌐 Objavi na internetu</button>
+  <button id="bSkini" title="Izložba se zatvara: posjetitelji vide samo poruku. Ponovno je otvoriš s 🌐 Objavi.">⏸ Skini s interneta</button>
   <button id="bSpremiRad">💾 Spremi radnu kopiju</button>
 </div>
 
@@ -4150,7 +4151,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdgo8pljk0n68","izvoz":"mxdgo8plrngwys","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdgxi6jpr1m80","izvoz":"mxdgxi6jc7mah6","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -5437,6 +5438,15 @@ $("#bSpremiWeb").onclick = async () => {
   catch(e){ greska("Objava nije uspjela.", /lozinka/i.test(e.message) ? "Profesorska lozinka nije ista kao u skripti." : e.message); }
 };
 
+// ⏸ skini s interneta: umjesto rasporeda objavi se samo oznaka "zatvoreno" (i galerija se makne)
+$("#bSkini").onclick = async () => {
+  if(!kljucProf()){ $("#driveDet").open = true; $("#driveDet").scrollIntoView({behavior: "smooth"}); greska("Upiši profesorsku lozinku.", "U odjeljku 6. Drive i internet, pa opet stisni ⏸."); return; }
+  if(!confirm("Skinuti izložbu s interneta?\n\nPosjetitelji će vidjeti samo poruku da je izložba zatvorena. Ponovno je otvoriš s 🌐 Objavi na internetu.")) return;
+  poruka("Zatvaram izložbu…", 60000);
+  try{ await drivePost({a: "objavi", k: kljucProf(), izlozba: {pauza: true}, galerija: null}); poruka("⏸ Izložba je skinuta s interneta.", 6000); }
+  catch(e){ greska("Nije uspjelo.", /lozinka/i.test(e.message) ? "Profesorska lozinka nije ista kao u skripti." : e.message); }
+};
+
 /* posjetitelj: lozinka -> radovi s Drivea (u pozadini, pamte se u pregledniku) */
 let predmemorija = null;
 function otvoriPredmemoriju(){ return new Promise(ok => { try{ const r = indexedDB.open("izlozba-drive", 1); r.onupgradeneeded = () => r.result.createObjectStore("sobe"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }catch(e){ ok(null); } }); }
@@ -5509,6 +5519,7 @@ async function rasporedSDrivea(){
   let r = null; try{ r = JSON.parse(localStorage.getItem("izlRaspored") || "null"); }catch(e){}
   try{ const o = await driveGet({a: "raspored"}); r = o.izlozba; try{ localStorage.setItem("izlRaspored", JSON.stringify(r)); }catch(e){} }
   catch(e){ if(!r){ $("#ucitava").textContent = /objavljena/i.test(e.message || "") ? "Izložba se uskoro otvara." : "Izložba se trenutno ne može učitati. Provjeri internet pa osvježi stranicu."; return false; } }
+  if(!r || r.pauza){ try{ localStorage.removeItem("izlRaspored"); localStorage.removeItem("izlLozinka"); }catch(e){} $("#ucitava").textContent = "Izložba je trenutno zatvorena."; return false; }
   E = Object.assign({}, r, {samoPregled: true, drive: true, izDrivea: false});
   return true;
 }
