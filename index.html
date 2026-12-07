@@ -4151,7 +4151,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdgzt60tjps3k","izvoz":"mxdgzt60p91b0a","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdh2pwuwru6g5","izvoz":"mxdh2pwuzz3bqz","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -4754,11 +4754,11 @@ function tekstPlatno(tekst){
 function zid(sir, vis, boja){ return new T.Mesh(new T.PlaneGeometry(sir, vis), new T.MeshLambertMaterial({color: boja, side: T.DoubleSide})); } // obostrano: zid se ne vidi "kroz" sa stražnje strane
 
 /* stalni dio: predsoblje i hodnik */
-let vrataMreze = [], klikMreze = [];
+let vrataMreze = [], okviriVrata = [], klikMreze = [];
 function sloziSvijet(){
   if(svijet){ scena.remove(svijet); ocisti(svijet); }
   Object.keys(otvorene).forEach(k => zatvoriSobu(+k, true));
-  svijet = new T.Group(); scena.add(svijet); vrataMreze = []; klikMreze = [];
+  svijet = new T.Group(); scena.add(svijet); vrataMreze = []; okviriVrata = []; klikMreze = [];
   const R = raspored(); svijetInfo = R;
   const zidB = postavke().zid, podB = postavke().pod;
   // predsoblje: z od 0 do PS_D, x od -PS_S/2 do PS_S/2
@@ -4814,7 +4814,7 @@ function sloziSvijet(){
       const a = r.zc + VRATA_S / 2, b = r.zc - VRATA_S / 2;
       komad(z, a, 0, HODNIK_V); komad(a, b, VRATA_V, HODNIK_V); z = b;
       const ri = R.sobe.indexOf(r);
-      const okv = zid(VRATA_S + 0.16, VRATA_V + 0.08, 0x3a3a3a); okv.position.set(znak * (HW - 0.004), (VRATA_V + 0.08) / 2, r.zc); okv.rotation.y = rot; svijet.add(okv);
+      const okv = zid(VRATA_S + 0.16, VRATA_V + 0.08, 0x3a3a3a); okv.position.set(znak * (HW - 0.004), (VRATA_V + 0.08) / 2, r.zc); okv.rotation.y = rot; okv.userData.vrata = ri; svijet.add(okv); okviriVrata[ri] = okv;
       const kr = new T.Mesh(new T.PlaneGeometry(VRATA_S, VRATA_V), new T.MeshLambertMaterial({color: 0x7a5230}));
       kr.position.set(znak * (HW - 0.01), VRATA_V / 2, r.zc); kr.rotation.y = rot; kr.userData.vrata = ri; svijet.add(kr); vrataMreze[ri] = kr; klikMreze.push(kr);
       const tab = platnoTeksta([{t: imeSobe(r.d), vel: 72, debelo: true}, {t: r.d.poruka || "", vel: 36}], 2.2, 0.75, {vrh: 24});
@@ -4858,14 +4858,14 @@ function otvoriSobu(i){
   Object.keys(otvorene).forEach(k => { if(+k !== tu) zatvoriSobu(+k); });
   const g = new T.Group(); postaviSobu(g, r); svijet.add(g);
   otvorene[i] = {grupa: g};
-  if(vrataMreze[i]) vrataMreze[i].visible = false;
+  if(vrataMreze[i]) vrataMreze[i].visible = false; if(okviriVrata[i]) okviriVrata[i].visible = false; // otvor je slobodan, vidi se u sobu
   nacrtajSobu(g, r.d, i);
   osvjeziPodrucja();
 }
 function zatvoriSobu(i, tiho){
   const o = otvorene[i]; if(!o) return;
   if(o.grupa.parent) o.grupa.parent.remove(o.grupa); ocisti(o.grupa); delete otvorene[i];
-  if(vrataMreze[i]) vrataMreze[i].visible = true;
+  if(vrataMreze[i]) vrataMreze[i].visible = true; if(okviriVrata[i]) okviriVrata[i].visible = true;
   if(!tiho) osvjeziPodrucja();
 }
 function nacrtajSobu(g, d, ri){
