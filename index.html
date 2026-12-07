@@ -4151,7 +4151,7 @@ function popuniUzorke(sel, popis){ sel.innerHTML = Object.entries(popis).map(([k
 <div id="meniSobe" hidden=""></div>
 <div id="podaciUcenika" hidden=""><div><h3 style="margin:0" id="puNaslov"></h3><table id="puTablica"></table><div style="text-align:right"><button id="puZatvori" class="glavni">U redu</button></div></div></div>
 <script type="text/plain" id="ucenicka"></script>
-<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdhg0cddj5f8m","izvoz":"mxdhg0cdyiywrv","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
+<script type="application/json" id="podaci">{"app":"izlozba-razreda","v":1,"id":"mxdiezo8fkfy6b","izvoz":"mxdiezo8truhwv","samoPregled":true,"izmijenjeno":0,"predsoblje":{"naslov":"Završna izložba radova plastičnog oblikovanja","godina":"","skola":"ŠPUD Zagreb","predmet":"Plastično oblikovanje","profesor":"prof. Toni Lončar","tekst":"","strana":"L"},"razred":{"oznaka":"","mjesta":[]},"sobe":[],"drive":true,"izDrivea":true}</script>
 <script>
 "use strict";
 /* ===== izvor ove datoteke (za spremanje) ===== */
@@ -5448,11 +5448,14 @@ $("#bSpremiWeb").onclick = async () => {
   if(!kljucProf()){ $("#driveDet").open = true; $("#driveDet").scrollIntoView({behavior: "smooth"}); greska("Upiši profesorsku lozinku.", "U odjeljku 6. Drive i internet, pa opet stisni 🌐 Objavi."); return; }
   if(!confirm("Objaviti izložbu na internetu?\n\nPosjetitelji odmah vide novi raspored (prazne sobe, bez imena). Radove vide samo s lozinkom.")) return;
   // u objavi nema imena ni radova: samo raspored, predsoblje i prazne sobe
-  const kopija = Object.assign({}, E, {izvoz: noviId(), samoPregled: true, drive: true, izDrivea: false, galerija: null,
+  const kopija = Object.assign({}, E, {izvoz: noviId(), samoPregled: true, drive: true, izDrivea: false, galerija: null, kabinet: {natpis: kabinet().natpis || ""},
     sobe: E.sobe.filter(s => ide.has(s.id)).map(s => ({id: s.id, podaci: praznaSoba(s.podaci)})),
     razred: Object.assign({}, E.razred, {mjesta: E.razred.mjesta.map(m => Object.assign({}, m, {ime: ""}))})});
   poruka("Objavljujem…", 60000);
-  try{ await drivePost({a: "objavi", k: kljucProf(), izlozba: kopija, galerija: E.galerija && (E.galerija.stvari || []).length ? E.galerija : null}); poruka("✓ Izložba je objavljena: tlaplikacije.github.io/virtualna-izlozba", 8000); }
+  try{ // slikovno (tvoja galerija i kabinet) ide samo uz lozinku: spremljeno zajedno s galerijom
+  const imaGal = E.galerija && (E.galerija.stvari || []).length, imaKab = kabIma();
+  const privatno = imaGal || imaKab ? Object.assign({}, imaGal ? E.galerija : {stvari: []}, {_kabinet: imaKab ? kabinet() : null}) : null;
+  await drivePost({a: "objavi", k: kljucProf(), izlozba: kopija, galerija: privatno}); poruka("✓ Izložba je objavljena: tlaplikacije.github.io/virtualna-izlozba", 8000); }
   catch(e){ greska("Objava nije uspjela.", /lozinka/i.test(e.message) ? "Profesorska lozinka nije ista kao u skripti." : e.message); }
 };
 
@@ -5493,8 +5496,9 @@ async function otkljucaj(l, tiho){
   if(!predmemorija) predmemorija = await otvoriPredmemoriju();
   // tvoja galerija u predsoblju (prvo iz preglednika, pa svježa s Drivea)
   (async () => {
-    const st = predmemorija ? await pmUzmi("galerija") : null; if(st){ E.galerija = st; osvjeziSvijet(); }
-    try{ const g = await driveGet({a: "galerija", l}); if(g.galerija && JSON.stringify(g.galerija) !== JSON.stringify(st)){ E.galerija = g.galerija; if(predmemorija) pmStavi("galerija", g.galerija); osvjeziSvijet(); } }catch(e){}
+    const stavi = g => { E.galerija = g; if(g && g._kabinet) E.kabinet = Object.assign({}, g._kabinet); osvjeziSvijet(); };
+    const st = predmemorija ? await pmUzmi("galerija") : null; if(st) stavi(st);
+    try{ const g = await driveGet({a: "galerija", l}); if(g.galerija && JSON.stringify(g.galerija) !== JSON.stringify(st)){ if(predmemorija) pmStavi("galerija", g.galerija); stavi(g.galerija); } }catch(e){}
   })();
   const posao = [];
   for(const so of E.sobe){
